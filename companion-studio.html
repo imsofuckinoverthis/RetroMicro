@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>RetroMicro · 3D Companion Studio</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#101b31;color:#eef6ff;font:14px Tahoma,Verdana,sans-serif}.top{height:58px;background:linear-gradient(#397db4,#164d7e);display:flex;align-items:center;justify-content:space-between;padding:0 18px;border-bottom:1px solid #8bc6ee}.top b{font-size:17px;letter-spacing:1px}.top button,.actions button{border:1px solid #a9c7df;background:linear-gradient(#fff,#d6e5f0);color:#173a59;padding:10px 15px;border-radius:4px;font-weight:bold}.layout{display:grid;grid-template-columns:minmax(280px,360px) 1fr;min-height:calc(100vh - 58px)}.panel{background:#e8eef4;color:#20394f;padding:18px;overflow:auto;max-height:calc(100vh - 58px)}h2{font-size:14px;color:#245f91;margin:18px 0 10px;border-bottom:1px solid #c4d3df;padding-bottom:7px}.field{display:grid;gap:6px;margin:10px 0}.field label{font-weight:bold;font-size:12px}.field select,.field input[type=text]{width:100%;padding:9px;border:1px solid #9db1c2;background:white;border-radius:3px;color:#20394f}.colors{display:flex;flex-wrap:wrap;gap:8px}.swatch{width:29px;height:29px;border-radius:50%;border:2px solid white;box-shadow:0 0 0 1px #738da2;cursor:pointer}.swatch.active{box-shadow:0 0 0 3px #2786c7}.checkrow{display:flex;gap:14px;flex-wrap:wrap;margin:10px 0}.checkrow label{font-size:12px}.stage{position:relative;min-height:calc(100vh - 58px);background:radial-gradient(ellipse at 50% 36%,#527b9a,#17263e 68%,#0a1425);overflow:hidden}.stage:after{content:"";position:absolute;bottom:8%;left:15%;right:15%;height:1px;background:#a9d5f555;box-shadow:0 0 50px 22px #91c7e51c}.hint{position:absolute;bottom:20px;left:0;right:0;text-align:center;color:#c7d9e7;font-size:12px;pointer-events:none}.name{position:absolute;top:18px;left:0;right:0;text-align:center;font-size:18px;letter-spacing:2px;color:#f4f8ff;text-shadow:0 2px 5px #071729}.actions{display:flex;gap:8px;justify-content:space-between;margin-top:18px}.actions .primary{background:linear-gradient(#64b3e8,#1e6aa7);color:white;border-color:#174c7c}canvas{display:block;width:100%;height:100%;touch-action:none}@media(max-width:720px){.layout{grid-template-columns:1fr;grid-template-rows:minmax(420px,58vh) auto}.stage{grid-row:1;min-height:420px}.panel{max-height:none;grid-row:2}.top b{font-size:14px}}
+</style></head><body>
+<header class="top"><b>RETROMICRO · COMPANION STUDIO</b><button id="back">← Desktop</button></header>
+<div class="layout"><aside class="panel">
+<div style="font-size:12px;color:#536d82;line-height:1.5">A first 3D creation workspace. Drag to turn your companion, pinch or scroll to zoom, and customize the look.</div>
+<div class="field"><label>COMPANION NAME</label><input id="name" type="text" maxlength="22" value="My Companion"></div>
+<h2>BODY & IDENTITY</h2>
+<div class="field"><label>Build</label><select id="build"><option value="average">Average</option><option value="slim">Slim</option><option value="soft">Soft / rounded</option><option value="broad">Broad</option></select></div>
+<div class="field"><label>Face shape</label><select id="face"><option value="soft">Soft</option><option value="round">Round</option><option value="long">Long</option><option value="heart">Heart</option></select></div>
+<div class="field"><label>Skin / body color</label><div class="colors" id="skin"></div></div>
+<div class="field"><label>Eye color</label><div class="colors" id="eyes"></div></div>
+<h2>HAIR & FACE</h2>
+<div class="field"><label>Hair style</label><select id="hair"><option value="long">Long layered</option><option value="bob">Bob</option><option value="short">Short</option><option value="curly">Curly</option><option value="spiky">Spiky</option><option value="none">No hair</option></select></div>
+<div class="field"><label>Hair color</label><div class="colors" id="hairColor"></div></div>
+<div class="field"><label>Expression</label><select id="expression"><option value="happy">Warm smile</option><option value="neutral">Neutral</option><option value="mischief">Mischievous</option></select></div>
+<h2>OUTFIT & CREATURE DETAILS</h2>
+<div class="field"><label>Outfit</label><select id="outfit"><option value="casual">Casual jacket</option><option value="hoodie">Hoodie</option><option value="royal">Royal coat</option><option value="adventure">Adventurer</option></select></div>
+<div class="field"><label>Outfit color</label><div class="colors" id="outfitColor"></div></div>
+<div class="field"><label>Creature type</label><select id="creature"><option value="human">Human</option><option value="elf">Elf</option><option value="cat">Cat companion</option><option value="fantasy">Fantasy hybrid</option></select></div>
+<div class="checkrow"><label><input type="checkbox" id="wings"> Wings</label><label><input type="checkbox" id="horns"> Horns</label><label><input type="checkbox" id="tail"> Tail</label></div>
+<div class="actions"><button id="reset">Reset look</button><button class="primary" id="save">Save companion</button></div>
+<div id="status" style="font-size:12px;color:#39724d;margin-top:10px;min-height:18px"></div>
+</aside><main class="stage" id="stage"><div class="name" id="stageName">MY COMPANION</div><div class="hint">DRAG TO ROTATE · SCROLL TO ZOOM</div></main></div>
+<script type="module">
+import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
+import {OrbitControls} from 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/controls/OrbitControls.js';
+const stage=document.getElementById('stage');
+const scene=new THREE.Scene();scene.background=null;
+const camera=new THREE.PerspectiveCamera(32,1,.1,100);camera.position.set(0,2.5,8.5);
+const renderer=new THREE.WebGLRenderer({antialias:true,alpha:true});renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1;stage.appendChild(renderer.domElement);
+const controls=new OrbitControls(camera,renderer.domElement);controls.target.set(0,1.65,0);controls.enableDamping=true;controls.minDistance=4.5;controls.maxDistance=12;controls.maxPolarAngle=Math.PI*.88;
+scene.add(new THREE.HemisphereLight(0xd8edff,0x39445d,2.1));const key=new THREE.DirectionalLight(0xffe5c8,3.1);key.position.set(4,7,6);key.castShadow=true;scene.add(key);const rim=new THREE.DirectionalLight(0x72c9ff,2.2);rim.position.set(-4,4,-5);scene.add(rim);
+const floor=new THREE.Mesh(new THREE.CircleGeometry(3,64),new THREE.MeshStandardMaterial({color:0x213b53,roughness:.85,transparent:true,opacity:.65}));floor.rotation.x=-Math.PI/2;floor.position.y=-.04;floor.receiveShadow=true;scene.add(floor);
+const root=new THREE.Group();scene.add(root);const avatar=new THREE.Group();root.add(avatar);
+const mat=(color,rough=.72,metal=0)=>new THREE.MeshStandardMaterial({color,roughness:rough,metalness:metal});
+const mats={skin:mat('#e5b18e'),hair:mat('#49334b'),eyes:mat('#4d9eaa',.3),outfit:mat('#5678b9'),dark:mat('#282d3b'),white:mat('#fff4e8'),accent:mat('#e4bd72',.4,.15),pink:mat('#d98d91')};
+function mesh(g,m,x,y,z,group=avatar){const o=new THREE.Mesh(g,m);o.position.set(x,y,z);o.castShadow=true;o.receiveShadow=true;group.add(o);return o}
+function ball(x,y,z,sx,sy,sz,m,g=avatar){const o=mesh(new THREE.SphereGeometry(1,32,24),m,x,y,z,g);o.scale.set(sx,sy,sz);return o}
+function capsule(x,y,z,r,len,m,g=avatar){const o=mesh(new THREE.CapsuleGeometry(r,len,8,16),m,x,y,z,g);return o}
+function limb(a,b,r,m){const A=new THREE.Vector3(...a),B=new THREE.Vector3(...b),d=new THREE.Vector3().subVectors(B,A);const o=mesh(new THREE.CylinderGeometry(r*.82,r,d.length(),18),m,...A.clone().add(B).multiplyScalar(.5).toArray());o.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),d.normalize());ball(...A.toArray(),r,r,r,m);ball(...B.toArray(),r,r,r,m);return o}
+function clear(g){while(g.children.length){const o=g.children.pop();o.geometry?.dispose();}}
+function build(){
+ clear(avatar);const c={skin:document.querySelector('#skin .active')?.dataset.v||'#e5b18e',hair:document.querySelector('#hairColor .active')?.dataset.v||'#49334b',eyes:document.querySelector('#eyes .active')?.dataset.v||'#4d9eaa',outfit:document.querySelector('#outfitColor .active')?.dataset.v||'#5678b9'};
+ mats.skin.color.set(c.skin);mats.hair.color.set(c.hair);mats.eyes.color.set(c.eyes);mats.outfit.color.set(c.outfit);
+ const buildType=document.getElementById('build').value,face=document.getElementById('face').value,creature=document.getElementById('creature').value;
+ const width=buildType==='slim'?.36:buildType==='broad'?.57:buildType==='soft'?.52:.45;
+ // shoes, legs, torso and arms
+ ball(-.22,.16,0,.22,.14,.32,mats.dark);ball(.22,.16,0,.22,.14,.32,mats.dark);
+ limb([-.2,.3,0],[-.22,1.02,0],.14,mats.dark);limb([.2,.3,0],[.22,1.02,0],.14,mats.dark);
+ ball(0,1.35,0,width,.53,.29,mats.outfit);
+ limb([-.42,1.68,0],[-.67,1.08,.02],.105,mats.outfit);limb([.42,1.68,0],[.67,1.08,.02],.105,mats.outfit);
+ ball(-.68,1.0,.02,.13,.16,.12,mats.skin);ball(.68,1.0,.02,.13,.16,.12,mats.skin);
+ // neck and head
+ capsule(0,1.91,0,.16,.25,mats.skin);
+ const headY=2.48,hw=face==='round'?.49:face==='long'?.39:face==='heart'?.43:.44,hh=face==='long'?.62:face==='round'?.48:.55;
+ ball(0,headY,0,hw,hh,.38,mats.skin);
+ // ears
+ const earMat=mats.skin;
+ if(creature==='elf'||creature==='cat'||creature==='fantasy'){
+   for(const side of [-1,1]){const e=mesh(new THREE.ConeGeometry(.18,.52,24),earMat,side*.48,2.58,0);e.rotation.z=side===-1?Math.PI/2:-Math.PI/2;if(creature==='cat'){e.scale.set(.8,1.3,.45);e.material=mats.hair;}}
+ }else{ball(-.45,2.45,0,.11,.18,.09,earMat);ball(.45,2.45,0,.11,.18,.09,earMat);}
+ // eyes, irises, highlights, brows, nose and mouth
+ for(const side of [-1,1]){ball(side*.17,2.53,.333,.105,.13,.045,mats.white);ball(side*.17,2.53,.375,.055,.082,.025,mats.eyes);ball(side*.17-.018,2.56,.397,.021,.03,.012,mats.white);const brow=ball(side*.17,2.72,.33,.13,.025,.025,mats.hair);brow.rotation.z=side*.08;}
+ const nose=ball(0,2.42,.365,.055,.08,.06,mats.skin);
+ const smile=document.getElementById('expression').value;
+ const mouth=mesh(new THREE.TorusGeometry(.09,.018,8,24,Math.PI),mat('#844e54'),0,2.31,.355);mouth.rotation.z=Math.PI;
+ if(smile==='neutral')mouth.scale.y=.25;if(smile==='mischief')mouth.rotation.z=0;
+ // hairstyle: cap + layered locks / curls
+ const hs=document.getElementById('hair').value;
+ if(hs!=='none'){
+  ball(0,2.89,0,hw*1.04,.23,.39,mats.hair);
+  if(hs==='long'||hs==='bob'){for(const side of [-1,1]){const lock=ball(side*.37,2.45,-.005,.14,hs==='long'?.68:.34,.17,mats.hair);lock.rotation.z=side*-.08;}}
+  if(hs==='short'){ball(0,2.76,.17,.42,.22,.25,mats.hair);}
+  if(hs==='curly'){for(let i=0;i<13;i++){const a=i/13*Math.PI*2;ball(Math.cos(a)*.36,2.86+Math.sin(a)*.09,Math.sin(a)*.25,.13,.14,.13,mats.hair);}}
+  if(hs==='spiky'){for(let i=0;i<7;i++){const a=-1.2+i*.4;const q=mesh(new THREE.ConeGeometry(.105,.38,12),mats.hair,Math.sin(a)*.3,3.12,Math.cos(a)*.2);q.rotation.z=-Math.sin(a)*.5;}}
+ }
+ // outfit detail, collar and belt
+ ball(0,1.75,.22,.25,.12,.08,mats.accent);
+ if(document.getElementById('outfit').value==='hoodie'){ball(0,1.83,-.03,.27,.22,.22,mats.dark);}
+ if(document.getElementById('outfit').value==='royal'){limb([-.27,1.65,.18],[0,1.1,.18],.035,mats.accent);limb([.27,1.65,.18],[0,1.1,.18],.035,mats.accent);}
+ // optional fantasy details
+ if(document.getElementById('horns').checked){for(const side of [-1,1]){const h=mesh(new THREE.ConeGeometry(.1,.42,16),mats.accent,side*.27,3.13,-.02);h.rotation.z=side*.25;}}
+ if(document.getElementById('wings').checked){for(const side of [-1,1]){const wing=ball(side*.72,1.78,-.18,.42,.62,.12,mat('#8c83c8'));wing.rotation.z=side*-.55;}}
+ if(document.getElementById('tail').checked){const t=mesh(new THREE.CapsuleGeometry(.09,.75,8,12),mats.skin,.38,.85,-.35);t.rotation.z=-.8;ball(.68,.48,-.35,.2,.2,.18,mats.skin);}
+ // idle joints
+ }
+const palettes={skin:['#e5b18e','#f0c9ad','#9c654d','#714b43','#d7a5a0','#8a78aa','#6b9b83','#e9d6ad'],eyes:['#4d9eaa','#5c8f50','#6b493a','#7e67b8','#52628d','#252b39'],hairColor:['#49334b','#211d2b','#9a5638','#d5b46a','#b66c9c','#e6e0d8','#4d7690'],outfitColor:['#5678b9','#a64f72','#408a78','#bd813e','#414657','#754e9b','#d4d8dc']};
+for(const [id,colors] of Object.entries(palettes)){const el=document.getElementById(id);el.innerHTML=colors.map((v,i)=>'<button class="swatch '+(!i?'active':'')+'" data-v="'+v+'" style="background:'+v+'" aria-label="'+v+'"></button>').join('');el.querySelectorAll('button').forEach(b=>b.onclick=()=>{el.querySelectorAll('button').forEach(x=>x.classList.toggle('active',x===b));build()})}
+['build','face','hair','expression','outfit','creature','wings','horns','tail'].forEach(id=>document.getElementById(id).addEventListener('change',build));
+document.getElementById('name').addEventListener('input',e=>document.getElementById('stageName').textContent=e.target.value.toUpperCase()||'MY COMPANION');
+document.getElementById('reset').onclick=()=>{document.querySelectorAll('select').forEach(x=>x.selectedIndex=0);document.querySelectorAll('input[type=checkbox]').forEach(x=>x.checked=false);document.querySelectorAll('.colors').forEach(el=>el.querySelectorAll('button').forEach((b,i)=>b.classList.toggle('active',i===0)));document.getElementById('name').value='My Companion';document.getElementById('stageName').textContent='MY COMPANION';build()};
+document.getElementById('save').onclick=()=>{const data={name:document.getElementById('name').value,build:document.getElementById('build').value,face:document.getElementById('face').value,hair:document.getElementById('hair').value,expression:document.getElementById('expression').value,outfit:document.getElementById('outfit').value,creature:document.getElementById('creature').value,colors:Object.fromEntries(Object.keys(palettes).map(k=>[k,document.querySelector('#'+k+' .active')?.dataset.v])),wings:document.getElementById('wings').checked,horns:document.getElementById('horns').checked,tail:document.getElementById('tail').checked};localStorage.setItem('retromicro3dCompanion',JSON.stringify(data));document.getElementById('status').textContent='Saved on this device ✓'};
+document.getElementById('back').onclick=()=>location.href='index.html';
+function resize(){const w=stage.clientWidth,h=stage.clientHeight;camera.aspect=w/h;camera.updateProjectionMatrix();renderer.setSize(w,h)}
+new ResizeObserver(resize).observe(stage);resize();build();
+const clock=new THREE.Clock();function animate(){requestAnimationFrame(animate);const t=clock.getElapsedTime();avatar.position.y=Math.sin(t*1.7)*.025;avatar.rotation.y=Math.sin(t*.55)*.035;controls.update();renderer.render(scene,camera)}animate();
+</script></body></html>
